@@ -119,6 +119,36 @@
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
+  #replayBtn {
+    margin-top: 30px;
+    background: transparent;
+    border: 1px solid rgba(247,234,216,0.4);
+    color: rgba(247,234,216,0.85);
+    font-family: inherit;
+    font-size: clamp(12px, 2.4vw, 14px);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 13px 28px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  #replayBtn:hover { background: rgba(247,234,216,0.1); }
+
+  #loading {
+    position: fixed; inset: 0; z-index: 2.5;
+    display: flex; align-items: center; justify-content: center;
+    background: #000;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  #loading.visible { opacity: 1; }
+  #loading span {
+    color: rgba(247,234,216,0.55);
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
 
   #sound-hint {
     position: fixed; bottom: 18px; left: 0; right: 0; text-align: center;
@@ -142,10 +172,13 @@
   </video>
 </div>
 
+<div id="loading"><span>loading…</span></div>
+
 <div id="closing">
   <div class="heart">&#10084;</div>
   <p>Happy New Year, Ariane.<br>I'm here, whenever you are.</p>
   <div class="small">2027</div>
+  <button id="replayBtn">Watch again</button>
 </div>
 
 <script>
@@ -228,27 +261,47 @@ words.forEach((w, i) => {
 
 // ---------- Begin / video flow ----------
 const beginBtn = document.getElementById('beginBtn');
+const replayBtn = document.getElementById('replayBtn');
 const introEl = document.getElementById('intro');
 const stage = document.getElementById('stage');
 const closing = document.getElementById('closing');
+const loading = document.getElementById('loading');
 const player = document.getElementById('player');
 let started = false;
+
+function playVideo() {
+  closing.classList.remove('visible');
+  stage.classList.add('visible');
+  player.muted = false;
+  player.currentTime = 0;
+
+  const enoughBuffered = player.readyState >= 3; // HAVE_FUTURE_DATA
+  if (!enoughBuffered) {
+    loading.classList.add('visible');
+  }
+  const onPlaying = () => { loading.classList.remove('visible'); };
+  player.addEventListener('playing', onPlaying, { once: true });
+
+  const p = player.play();
+  if (p && p.catch) {
+    p.catch(() => { player.muted = true; player.play(); });
+  }
+}
 
 beginBtn.addEventListener('click', () => {
   if (started) return;
   started = true;
   introEl.classList.add('hidden');
-  stage.classList.add('visible');
-  player.muted = false;
-  player.currentTime = 0;
-  const p = player.play();
-  if (p && p.catch) {
-    p.catch(() => { player.muted = true; player.play(); });
-  }
+  playVideo();
+});
+
+replayBtn.addEventListener('click', () => {
+  playVideo();
 });
 
 player.addEventListener('ended', () => {
   stage.classList.remove('visible');
+  loading.classList.remove('visible');
   setTimeout(() => { closing.classList.add('visible'); }, 400);
 });
 </script>
