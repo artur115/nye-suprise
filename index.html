@@ -100,53 +100,6 @@
     background: #000;
   }
 
-  #closing {
-    position: fixed; inset: 0; z-index: 4;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center;
-    background: #0b0705;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 1.6s ease;
-    padding: 8vh 8vw;
-  }
-  #closing.visible { opacity: 1; pointer-events: auto; }
-  #closing .heart {
-    font-size: 30px;
-    color: #e0556b;
-    margin-bottom: 22px;
-    opacity: 0.9;
-  }
-  #closing p {
-    color: #f7ead8;
-    font-size: clamp(20px, 4.8vw, 30px);
-    line-height: 1.6;
-    max-width: 560px;
-    margin: 0;
-    text-shadow: 0 2px 18px rgba(0,0,0,0.5);
-  }
-  #closing .small {
-    margin-top: 28px;
-    font-size: clamp(13px, 2.6vw, 15px);
-    opacity: 0.55;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  #replayBtn {
-    margin-top: 30px;
-    background: transparent;
-    border: 1px solid rgba(247,234,216,0.4);
-    color: rgba(247,234,216,0.85);
-    font-family: inherit;
-    font-size: clamp(12px, 2.4vw, 14px);
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    padding: 13px 28px;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: background 0.3s ease;
-  }
-  #replayBtn:hover { background: rgba(247,234,216,0.1); }
   #replayBtn2 {
     margin-top: 34px;
     background: transparent;
@@ -301,13 +254,6 @@
 </div>
 
 <div id="loading"><span>loading…</span></div>
-
-<div id="closing">
-  <div class="heart">&#10084;</div>
-  <p>Happy New Year, Ariane.<br>I'm here, whenever you are.</p>
-  <div class="small">2027</div>
-  <button id="replayBtn">Watch again</button>
-</div>
 
 <div id="constellation">
   <div class="hint" id="constHint">find the lights</div>
@@ -521,16 +467,13 @@ introEl.addEventListener('click', (e) => {
 });
 
 // ---------- Begin / video flow ----------
-const replayBtn = document.getElementById('replayBtn');
 const stage = document.getElementById('stage');
-const closing = document.getElementById('closing');
 const loading = document.getElementById('loading');
 const player = document.getElementById('player');
 let started = false;
 
 function playVideo() {
   stopFireAudio();
-  closing.classList.remove('visible');
   stage.classList.add('visible');
   player.muted = false;
   player.currentTime = 0;
@@ -557,15 +500,10 @@ beginBtn.addEventListener('click', (e) => {
   playVideo();
 });
 
-replayBtn.addEventListener('click', () => {
-  playVideo();
-});
-
 player.addEventListener('ended', () => {
   stage.classList.remove('visible');
   loading.classList.remove('visible');
-  setTimeout(() => { closing.classList.add('visible'); }, 400);
-  setTimeout(() => { constellation.classList.add('visible'); }, 3200);
+  setTimeout(() => { constellation.classList.add('visible'); }, 1200);
 });
 
 // ---------- Constellation: tap the lights ----------
@@ -651,7 +589,6 @@ function goToIntro() {
   player.pause();
   player.currentTime = 0;
   stage.classList.remove('visible');
-  closing.classList.remove('visible');
   constellation.classList.remove('visible');
   resetConstellation();
   started = false;
