@@ -41,14 +41,27 @@
 
   #intro p {
     color: #f7ead8;
-    font-size: clamp(22px, 5.2vw, 34px);
-    line-height: 1.55;
-    max-width: 640px;
+    font-size: clamp(20px, 5vw, 32px);
+    line-height: 1.6;
+    max-width: 620px;
     margin: 0 0 6vh 0;
     text-shadow: 0 2px 18px rgba(0,0,0,0.55);
     font-weight: 400;
     letter-spacing: 0.01em;
   }
+  #tapContinue {
+    position: absolute;
+    bottom: 10vh;
+    opacity: 0;
+    color: rgba(247,234,216,0.5);
+    font-size: clamp(11px, 2.2vw, 13px);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    animation: fadein 1s forwards;
+    animation-delay: 0.6s;
+    pointer-events: none;
+  }
+  #intro.paused #tapContinue { animation-play-state: paused; }
 
   #beginBtn {
     opacity: 0;
@@ -155,6 +168,70 @@
     color: rgba(247,234,216,0.5); font-size: 12px; letter-spacing: 0.08em;
     z-index: 5; pointer-events: none; text-transform: uppercase;
   }
+
+  #constellation {
+    position: fixed; inset: 0; z-index: 6;
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.4s ease;
+    background: #0b0705;
+  }
+  #constellation.visible { opacity: 1; pointer-events: auto; }
+  #constellation .hint {
+    position: absolute; top: 9vh; left: 0; right: 0; text-align: center;
+    color: rgba(247,234,216,0.45);
+    font-size: clamp(12px, 2.4vw, 14px);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .light {
+    position: absolute;
+    width: 26px; height: 26px;
+    margin-left: -13px; margin-top: -13px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,200,140,0.95), rgba(220,110,40,0.4) 60%, transparent 75%);
+    box-shadow: 0 0 14px 4px rgba(230,140,60,0.45);
+    cursor: pointer;
+    animation: pulse 2.6s ease-in-out infinite;
+    transition: transform 0.3s ease, opacity 0.5s ease;
+  }
+  .light.done {
+    animation: none;
+    background: radial-gradient(circle, rgba(255,235,210,1), rgba(230,120,70,0.6) 60%, transparent 78%);
+    box-shadow: 0 0 22px 8px rgba(240,160,90,0.6);
+    transform: scale(1.15);
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.7; }
+    50% { transform: scale(1.25); opacity: 1; }
+  }
+  .light-word {
+    position: absolute;
+    transform: translate(-50%, -46px);
+    color: #f7ead8;
+    font-size: clamp(13px, 2.6vw, 16px);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    opacity: 0;
+    animation: wordUp 0.6s forwards;
+  }
+  @keyframes wordUp {
+    from { opacity: 0; transform: translate(-50%, -30px); }
+    to   { opacity: 1; transform: translate(-50%, -46px); }
+  }
+  #finalMessage {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 0 8vw;
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.4s ease;
+  }
+  #finalMessage.visible { opacity: 1; }
+  #finalMessage p {
+    color: #f7ead8;
+    font-size: clamp(22px, 5.2vw, 34px);
+    line-height: 1.6;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.55);
+  }
 </style>
 </head>
 <body>
@@ -163,7 +240,8 @@
 
 <div id="intro" class="scene">
   <p id="introText"></p>
-  <button id="beginBtn">Tap when you're ready</button>
+  <button id="beginBtn" style="display:none;">Tap when you're ready</button>
+  <div id="tapContinue">tap to continue</div>
 </div>
 
 <div id="stage">
@@ -179,6 +257,13 @@
   <p>Happy New Year, Ariane.<br>I'm here, whenever you are.</p>
   <div class="small">2027</div>
   <button id="replayBtn">Watch again</button>
+</div>
+
+<div id="constellation">
+  <div class="hint" id="constHint">find the lights</div>
+  <div id="finalMessage">
+    <p>Still here.<br>Still choosing you.<br>Every single day.</p>
+  </div>
 </div>
 
 <script>
@@ -245,24 +330,62 @@ function tick() {
 }
 tick();
 
-// ---------- Intro text, word by word ----------
-const introLine = "Hey, Ariane. 2026 was full of ups and downs — but you were with me through them, and that's rare to me. Let's move forward now, slowly but surely.";
+// ---------- Intro text, paragraph by paragraph, tap to continue ----------
+const paragraphs = [
+  "Hey. I'm so grateful you're in my life. The love I have for you is enormous \u2014 more than I know how to put into words.",
+  "I want to experience this, all of it, for the rest of my life. I want to build a family with you. It's scary, but I'll always be honest, always be here, always be committed. Nothing changes that.",
+  "You're on my mind morning, afternoon, and night. There's nobody else I want this with. I know there's pressure in commitment, but I think it can be simple, as long as we're on the same page.",
+  "If I could go back, I'd choose you again. It hasn't been easy, but I believe real love shows up when things aren't perfect and you stay anyway. I'm choosing you. I'm building this. This year already showed it."
+];
 const introP = document.getElementById('introText');
-const words = introLine.split(' ');
-let delay = 0.15;
-words.forEach((w, i) => {
-  const span = document.createElement('span');
-  span.className = 'word';
-  span.style.animationDelay = delay.toFixed(2) + 's';
-  span.textContent = w + (i < words.length - 1 ? '\u00A0' : '');
-  introP.appendChild(span);
-  delay += 0.085;
+const tapContinue = document.getElementById('tapContinue');
+const beginBtn = document.getElementById('beginBtn');
+const introEl = document.getElementById('intro');
+let pIndex = 0;
+
+function renderParagraph(text) {
+  introP.innerHTML = '';
+  const words = text.split(' ');
+  let delay = 0.1;
+  words.forEach((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'word';
+    span.style.animationDelay = delay.toFixed(2) + 's';
+    span.textContent = w + (i < words.length - 1 ? '\u00A0' : '');
+    introP.appendChild(span);
+    delay += 0.055;
+  });
+  return delay;
+}
+
+function showParagraph(i) {
+  const lastDelay = renderParagraph(paragraphs[i]);
+  const isLast = i === paragraphs.length - 1;
+  tapContinue.style.display = isLast ? 'none' : 'block';
+  tapContinue.style.animation = 'none';
+  void tapContinue.offsetWidth;
+  tapContinue.style.animation = `fadein 1s forwards`;
+  tapContinue.style.animationDelay = (lastDelay + 0.5) + 's';
+  beginBtn.style.display = isLast ? 'inline-block' : 'none';
+  if (isLast) {
+    beginBtn.style.animation = 'none';
+    void beginBtn.offsetWidth;
+    beginBtn.style.animation = 'fadein 1.4s forwards';
+    beginBtn.style.animationDelay = (lastDelay + 0.6) + 's';
+  }
+}
+showParagraph(0);
+
+introEl.addEventListener('click', (e) => {
+  if (e.target === beginBtn) return;
+  if (pIndex < paragraphs.length - 1) {
+    pIndex++;
+    showParagraph(pIndex);
+  }
 });
 
 // ---------- Begin / video flow ----------
-const beginBtn = document.getElementById('beginBtn');
 const replayBtn = document.getElementById('replayBtn');
-const introEl = document.getElementById('intro');
 const stage = document.getElementById('stage');
 const closing = document.getElementById('closing');
 const loading = document.getElementById('loading');
@@ -288,7 +411,8 @@ function playVideo() {
   }
 }
 
-beginBtn.addEventListener('click', () => {
+beginBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
   if (started) return;
   started = true;
   introEl.classList.add('hidden');
@@ -303,6 +427,44 @@ player.addEventListener('ended', () => {
   stage.classList.remove('visible');
   loading.classList.remove('visible');
   setTimeout(() => { closing.classList.add('visible'); }, 400);
+  setTimeout(() => { constellation.classList.add('visible'); }, 3200);
+});
+
+// ---------- Constellation: tap the lights ----------
+const constellation = document.getElementById('constellation');
+const constHint = document.getElementById('constHint');
+const finalMessage = document.getElementById('finalMessage');
+const finalWords = ['Still', 'here.', 'Still', 'choosing', 'you.', 'Every', 'day.'];
+const lightSpots = [
+  {x: 20, y: 22}, {x: 72, y: 18}, {x: 35, y: 42}, {x: 68, y: 52},
+  {x: 18, y: 68}, {x: 80, y: 72}, {x: 50, y: 85}
+];
+let revealedCount = 0;
+
+finalWords.forEach((word, i) => {
+  const spot = lightSpots[i % lightSpots.length];
+  const light = document.createElement('div');
+  light.className = 'light';
+  light.style.left = spot.x + 'vw';
+  light.style.top = spot.y + 'vh';
+  light.style.animationDelay = (Math.random() * 2) + 's';
+  light.addEventListener('click', () => {
+    if (light.classList.contains('done')) return;
+    light.classList.add('done');
+    const label = document.createElement('div');
+    label.className = 'light-word';
+    label.style.left = spot.x + 'vw';
+    label.style.top = spot.y + 'vh';
+    label.textContent = word;
+    constellation.appendChild(label);
+    revealedCount++;
+    if (revealedCount === finalWords.length) {
+      constHint.style.transition = 'opacity 1s ease';
+      constHint.style.opacity = '0';
+      setTimeout(() => { finalMessage.classList.add('visible'); }, 1400);
+    }
+  });
+  constellation.appendChild(light);
 });
 </script>
 
