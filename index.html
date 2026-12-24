@@ -461,7 +461,14 @@ finalWords.forEach((word, i) => {
     if (revealedCount === finalWords.length) {
       constHint.style.transition = 'opacity 1s ease';
       constHint.style.opacity = '0';
-      setTimeout(() => { finalMessage.classList.add('visible'); }, 1400);
+      setTimeout(() => {
+        document.querySelectorAll('.light, .light-word').forEach(el => {
+          el.style.animation = 'none';
+          el.style.transition = 'opacity 1s ease';
+          el.style.opacity = '0';
+        });
+      }, 700);
+      setTimeout(() => { finalMessage.classList.add('visible'); }, 1800);
     }
   });
   constellation.appendChild(light);
