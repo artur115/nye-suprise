@@ -247,6 +247,41 @@
     line-height: 1.6;
     text-shadow: 0 2px 18px rgba(0,0,0,0.55);
   }
+  #finalHeart {
+    font-size: 26px;
+    color: #e0556b;
+    margin-bottom: 18px;
+    opacity: 0.9;
+    cursor: pointer;
+    display: inline-block;
+    transition: transform 0.2s ease;
+  }
+  #finalHeart.beat { animation: heartBeat 0.7s ease; }
+  @keyframes heartBeat {
+    0%   { transform: scale(1); }
+    25%  { transform: scale(1.35); }
+    45%  { transform: scale(1.05); }
+    65%  { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+  .final-date {
+    margin-top: 16px;
+    font-size: clamp(12px, 2.4vw, 14px);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(247,234,216,0.5);
+  }
+  #startOverLink {
+    margin-top: 18px;
+    font-size: clamp(11px, 2.1vw, 12px);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(247,234,216,0.4);
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  #startOverLink:hover { color: rgba(247,234,216,0.65); }
 </style>
 </head>
 <body>
@@ -278,8 +313,11 @@
   <div class="hint" id="constHint">find the lights</div>
   <div id="finalMessage">
     <div>
+      <div id="finalHeart">&#10084;</div>
       <p>Still here.<br>Still choosing you.<br>Every single day.</p>
+      <div class="final-date">2026 &#8594; 2027</div>
       <button id="replayBtn2">Watch again</button>
+      <div id="startOverLink">from the beginning</div>
     </div>
   </div>
 </div>
@@ -328,12 +366,17 @@ function tick() {
   ctx.fillStyle = '#0b0705';
   ctx.fillRect(0, 0, W, H);
   drawGlow();
-  for (const e of embers) {
+  for (let i = embers.length - 1; i >= 0; i--) {
+    const e = embers[i];
     e.y -= e.speed;
     e.x += Math.sin(t * 0.01 + e.flicker) * e.drift;
     e.flicker += 0.02;
     const flick = 0.6 + 0.4 * Math.sin(t * 0.05 + e.flicker);
-    if (e.y < -20) {
+    if (e.temp) {
+      e.life--;
+      e.alpha *= 0.985;
+      if (e.life <= 0 || e.y < -20) { embers.splice(i, 1); continue; }
+    } else if (e.y < -20) {
       Object.assign(e, makeEmber(false));
     }
     ctx.beginPath();
@@ -347,6 +390,80 @@ function tick() {
   requestAnimationFrame(tick);
 }
 tick();
+
+// a brief brighter/faster rise of embers, used to mark a special moment
+function emberBurst() {
+  const n = 36;
+  for (let i = 0; i < n; i++) {
+    embers.push({
+      x: W / 2 + (Math.random() - 0.5) * W * 0.7,
+      y: H * 0.58 + (Math.random() - 0.5) * H * 0.2,
+      r: 1.4 + Math.random() * 2.4,
+      speed: 1.1 + Math.random() * 1.7,
+      drift: (Math.random() - 0.5) * 1.1,
+      alpha: 0.55 + Math.random() * 0.4,
+      flicker: Math.random() * Math.PI * 2,
+      hue: 28 + Math.random() * 22,
+      temp: true,
+      life: 90 + Math.random() * 50
+    });
+  }
+}
+
+// ---------- Faint fire-crackle ambience during the intro ----------
+let audioCtx = null, fireGain = null, fireOn = false;
+function initFireAudio() {
+  if (audioCtx) return;
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  } catch (e) { return; }
+  fireOn = true;
+  const bufSize = audioCtx.sampleRate * 2;
+  const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let lastOut = 0;
+  for (let i = 0; i < bufSize; i++) {
+    const white = Math.random() * 2 - 1;
+    lastOut = (lastOut + 0.02 * white) / 1.02;
+    data[i] = lastOut * 3.2;
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buffer;
+  noise.loop = true;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 700;
+  fireGain = audioCtx.createGain();
+  fireGain.gain.value = 0;
+  noise.connect(filter).connect(fireGain).connect(audioCtx.destination);
+  noise.start();
+  fireGain.gain.linearRampToValueAtTime(0.045, audioCtx.currentTime + 2.5);
+
+  function pop() {
+    if (!fireOn) return;
+    const dur = 0.04 + Math.random() * 0.05;
+    const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.025 + Math.random() * 0.04;
+    const hp = audioCtx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 1400 + Math.random() * 2200;
+    src.connect(hp).connect(g).connect(audioCtx.destination);
+    src.start();
+    setTimeout(pop, 350 + Math.random() * 950);
+  }
+  pop();
+}
+function stopFireAudio() {
+  fireOn = false;
+  if (fireGain && audioCtx) {
+    fireGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1);
+  }
+}
 
 // ---------- Intro text, paragraph by paragraph, tap to continue ----------
 const paragraphs = [
@@ -395,6 +512,7 @@ function showParagraph(i) {
 showParagraph(0);
 
 introEl.addEventListener('click', (e) => {
+  initFireAudio();
   if (e.target === beginBtn) return;
   if (pIndex < paragraphs.length - 1) {
     pIndex++;
@@ -411,6 +529,7 @@ const player = document.getElementById('player');
 let started = false;
 
 function playVideo() {
+  stopFireAudio();
   closing.classList.remove('visible');
   stage.classList.add('visible');
   player.muted = false;
@@ -431,6 +550,7 @@ function playVideo() {
 
 beginBtn.addEventListener('click', (e) => {
   e.stopPropagation();
+  initFireAudio();
   if (started) return;
   started = true;
   introEl.classList.add('hidden');
@@ -486,7 +606,10 @@ finalWords.forEach((word, i) => {
           el.style.opacity = '0';
         });
       }, 700);
-      setTimeout(() => { finalMessage.classList.add('visible'); }, 1800);
+      setTimeout(() => {
+        finalMessage.classList.add('visible');
+        emberBurst();
+      }, 1800);
     }
   });
   constellation.appendChild(light);
@@ -512,6 +635,50 @@ replayBtn2.addEventListener('click', () => {
   resetConstellation();
   playVideo();
 });
+
+// tappable heartbeat in the final message
+const finalHeart = document.getElementById('finalHeart');
+finalHeart.addEventListener('click', (e) => {
+  e.stopPropagation();
+  finalHeart.classList.remove('beat');
+  void finalHeart.offsetWidth;
+  finalHeart.classList.add('beat');
+});
+finalHeart.addEventListener('animationend', () => finalHeart.classList.remove('beat'));
+
+// start completely over, back to the opening words
+function goToIntro() {
+  player.pause();
+  player.currentTime = 0;
+  stage.classList.remove('visible');
+  closing.classList.remove('visible');
+  constellation.classList.remove('visible');
+  resetConstellation();
+  started = false;
+  pIndex = 0;
+  showParagraph(0);
+  introEl.classList.remove('hidden');
+}
+document.getElementById('startOverLink').addEventListener('click', (e) => {
+  e.stopPropagation();
+  goToIntro();
+});
+
+// ---------- Dev-only scrub control, for testing: add ?dev to the URL ----------
+if (new URLSearchParams(location.search).has('dev')) {
+  const skipBtn = document.createElement('button');
+  skipBtn.textContent = '\u23E9';
+  skipBtn.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9;opacity:0.4;' +
+    'background:rgba(0,0,0,0.45);color:#f7ead8;border:1px solid rgba(247,234,216,0.35);' +
+    'border-radius:50%;width:42px;height:42px;font-size:15px;line-height:1;cursor:pointer;';
+  skipBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (stage.classList.contains('visible') && player.duration) {
+      player.currentTime = Math.max(0, player.duration - 3);
+    }
+  });
+  document.body.appendChild(skipBtn);
+}
 </script>
 
 </body>
