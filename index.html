@@ -147,6 +147,21 @@
     transition: background 0.3s ease;
   }
   #replayBtn:hover { background: rgba(247,234,216,0.1); }
+  #replayBtn2 {
+    margin-top: 34px;
+    background: transparent;
+    border: 1px solid rgba(247,234,216,0.4);
+    color: rgba(247,234,216,0.85);
+    font-family: inherit;
+    font-size: clamp(12px, 2.4vw, 14px);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 13px 28px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  #replayBtn2:hover { background: rgba(247,234,216,0.1); }
 
   #loading {
     position: fixed; inset: 0; z-index: 2.5;
@@ -262,7 +277,10 @@
 <div id="constellation">
   <div class="hint" id="constHint">find the lights</div>
   <div id="finalMessage">
-    <p>Still here.<br>Still choosing you.<br>Every single day.</p>
+    <div>
+      <p>Still here.<br>Still choosing you.<br>Every single day.</p>
+      <button id="replayBtn2">Watch again</button>
+    </div>
   </div>
 </div>
 
@@ -472,6 +490,27 @@ finalWords.forEach((word, i) => {
     }
   });
   constellation.appendChild(light);
+});
+
+function resetConstellation() {
+  revealedCount = 0;
+  document.querySelectorAll('.light-word').forEach(el => el.remove());
+  document.querySelectorAll('.light').forEach(el => {
+    el.classList.remove('done');
+    el.style.animation = '';
+    el.style.transition = '';
+    el.style.opacity = '';
+  });
+  constHint.style.transition = '';
+  constHint.style.opacity = '';
+  finalMessage.classList.remove('visible');
+}
+
+const replayBtn2 = document.getElementById('replayBtn2');
+replayBtn2.addEventListener('click', () => {
+  constellation.classList.remove('visible');
+  resetConstellation();
+  playVideo();
 });
 </script>
 
